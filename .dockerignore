@@ -1,0 +1,11 @@
+**/__pycache__
+**/.pytest_cache
+.git
+.gitignore
+*.log
+dist
+build
+node_modules
+.terraform
+*.tfstate*
+

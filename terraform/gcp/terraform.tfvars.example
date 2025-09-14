@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars and edit
+project_id = "your-gcp-project-id"
+region     = "us-central1"
+network_cidr = "10.20.0.0/16"
+subnet_cidrs  = ["10.20.1.0/24", "10.20.2.0/24"]
+onprem_public_ip = "203.0.113.10"  # replace

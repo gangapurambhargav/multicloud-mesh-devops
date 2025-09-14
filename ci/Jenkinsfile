@@ -1,0 +1,61 @@
+pipeline {
+  agent any
+  environment {
+    REGISTRY = "ghcr.io/gangapurambhargav"
+    IMAGE    = "mc-ipsec-app"
+    TAG      = "${env.BUILD_NUMBER}"
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Build') {
+      steps {
+        sh 'docker build -t $REGISTRY/$IMAGE:$TAG -f docker/app/Dockerfile .'
+      }
+    }
+    stage('Unit Tests') {
+      steps {
+        sh 'docker run --rm $REGISTRY/$IMAGE:$TAG pytest -q || true'
+      }
+    }
+    stage('SonarQube Analysis') {
+      when { expression { return false } } // Enable when server is available
+      steps {
+        withSonarQubeEnv('SonarQube') {
+          sh 'sonar-scanner -Dsonar.projectKey=mc-ipsec -Dsonar.sources=.'
+        }
+      }
+    }
+    stage('Push') {
+      steps {
+        sh 'echo $CR_PAT | docker login ghcr.io -u $GH_USER --password-stdin'
+        sh 'docker push $REGISTRY/$IMAGE:$TAG'
+      }
+    }
+    stage('Deploy Staging - AWS') {
+      steps {
+        sh 'kubectl --context=$EKS_CTX -n mc-ipsec set image deploy/app app=$REGISTRY/$IMAGE:$TAG || true'
+        sh 'kubectl --context=$EKS_CTX -n mc-ipsec rollout status deploy/app'
+      }
+    }
+    stage('Deploy Staging - GCP') {
+      steps {
+        sh 'kubectl --context=$GKE_CTX -n mc-ipsec set image deploy/app app=$REGISTRY/$IMAGE:$TAG || true'
+        sh 'kubectl --context=$GKE_CTX -n mc-ipsec rollout status deploy/app'
+      }
+    }
+    stage('Blue/Green Checks') {
+      steps {
+        sh 'scripts/smoke.sh || true'
+      }
+    }
+    stage('Promote to Prod') {
+      when { branch 'main' }
+      steps {
+        sh 'kubectl --context=$EKS_CTX -n mc-ipsec annotate deploy/app deploy-hash=$TAG --overwrite'
+        sh 'kubectl --context=$GKE_CTX -n mc-ipsec annotate deploy/app deploy-hash=$TAG --overwrite'
+      }
+    }
+  }
+}

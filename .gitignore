@@ -1,0 +1,30 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.lock.hcl
+
+# Node/npm (local tools)
+node_modules/
+.cache/
+
+# Python
+__pycache__/
+.pytest_cache/
+
+# OS/Editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Images/diagrams cache
+*.png
+*.jpg
+!docs/diagrams/*.png
+!docs/diagrams/*.jpg
